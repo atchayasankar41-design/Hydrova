@@ -1,86 +1,47 @@
-const CAP_OH=2000,CAP_UG=5000;
-const S={oh:55,ug:60,motor:false,auto:true,power:true,leak:false,prevented:0,today:0,
- week:[310,280,340,295,360,320],alerts:[],notices:["Evening water pump runs 6 PM to 8 PM."],issues:[],tankers:[],tick:0,flag:{}};
-const $=id=>document.getElementById(id);
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const now=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),3000)}
-function alertMsg(type,msg){S.alerts.unshift({type,msg,t:now()});S.alerts=S.alerts.slice(0,8);toast(msg)}
-function once(key,cond,type,msg){if(cond&&!S.flag[key]){S.flag[key]=1;alertMsg(type,msg)}if(!cond)S.flag[key]=0}
-
-function step(){
- S.tick++;
- const low=+$('low').value,stop=+$('stop').value;
- const use=0.15+Math.random()*0.35+(S.leak?1.2:0);
- S.oh=clamp(S.oh-use,0,100);S.today+=use*CAP_OH/100;
- if(S.tick%30<8)S.ug=clamp(S.ug+0.8,0,100);
- if(!S.power)S.motor=false;
- else if(S.auto){
-  if(S.oh<low&&S.ug>10)S.motor=true;
-  if(S.oh>=stop||S.ug<=5){if(S.motor&&S.oh>=stop)S.prevented++;S.motor=false}
- }else if(S.motor&&S.ug<=5){S.motor=false;alertMsg('bad','Motor stopped: underground tank is empty (dry-run protection).')}
- if(S.motor){S.oh=clamp(S.oh+2,0,100);S.ug=clamp(S.ug-0.8,0,100)}
- once('low',S.oh<20,'warn','Overhead tank is below 20%. Water may run out soon.');
- once('over',S.oh>=100,'bad','Overhead tank is overflowing! Switch the motor off.');
- once('ug',S.ug<15,'warn','Underground tank is low. Book a tanker.');
- once('pw',!S.power,'bad','Power cut detected. Motor is paused.');
- once('leak',S.leak&&S.oh<85,'bad','Possible leak: water is dropping faster than normal.');
- render();
-}
-
-function status(){
- if(S.oh<10)return['Empty','bad'];
- if(S.oh<30)return['Low','warn'];
- return['Plenty','ok'];
-}
-function render(){
- [['oh',S.oh,CAP_OH],['ug',S.ug,CAP_UG]].forEach(([k,v,c])=>{
-  $(k+'W').style.height=v+'%';$(k+'P').textContent=Math.round(v)+'%';
-  $(k+'L').textContent=Math.round(v*c/100)+' of '+c+' litres';
-  const t=$(k+'W').parentElement;t.classList.toggle('low',v<25);t.classList.toggle('full',v>=98);
- });
- $('mState').textContent=S.motor?'Running':(S.power?'Stopped':'No power');
- $('mState').className='big '+(S.motor?'ok':(S.power?'':'bad'));
- $('mBtn').textContent=S.motor?'Stop motor':'Start motor';
- $('mNote').textContent=S.auto?'Auto mode starts and stops the motor for you.':'Manual mode: you control the motor.';
- $('alerts').innerHTML=S.alerts.length?S.alerts.map(a=>`<li class="${a.type}"><b>${a.t}</b> ${a.msg}</li>`).join(''):'<li>No alerts. All good.</li>';
- $('sv').textContent=S.prevented;$('lt').textContent=Math.round(S.today);
- const w=[...S.week,S.today],mx=Math.max(...w,400),days=['6d','5d','4d','3d','2d','Yest','Today'];
- $('chart').innerHTML=w.map((v,i)=>`<div><span>${Math.round(v)}</span><i style="height:${v/mx*100}%"></i><span>${days[i]}</span></div>`).join('');
- const perDay=S.week.reduce((a,b)=>a+b,0)/S.week.length,total=S.oh*CAP_OH/100+S.ug*CAP_UG/100,left=total/perDay;
- $('tk').textContent=left.toFixed(1)+' days of water left';
- $('tkN').textContent=left<2?'Order a tanker today.':'Plan your next tanker in about '+Math.max(1,Math.floor(left-1))+' days.';
- $('tkL').innerHTML=S.tankers.map(t=>`<li>${t}</li>`).join('');
- $('iss').innerHTML=S.issues.length?S.issues.map(i=>`<li>${i}</li>`).join(''):'<li>No issues reported.</li>';
- const [s,c]=status();
- $('rS').textContent=s;$('rS').className='huge '+c;
- $('rH').textContent=s==='Empty'?'Water is not available. The owner has been alerted.':'About '+Math.max(1,Math.round(S.oh*CAP_OH/100/(perDay/24)))+' hours of water at the current usage.';
- $('rOh').style.width=S.oh+'%';$('rUg').style.width=S.ug+'%';
- $('rN').innerHTML=S.notices.map(n=>`<li>${n}</li>`).join('');
-}
-
-$('mBtn').onclick=()=>{
- if(!S.power)return toast('No power. The motor cannot start.');
- if(S.ug<=5&&!S.motor)return toast('Underground tank is empty. Motor not started.');
- S.auto=false;$('auto').checked=false;S.motor=!S.motor;render();
-};
-$('auto').onchange=e=>{S.auto=e.target.checked;render()};
-$('tkBtn').onclick=()=>{
- S.tankers.unshift(now()+' Tanker booked, arriving soon');render();toast('Tanker booked.');
- setTimeout(()=>{S.ug=clamp(S.ug+80,0,100);S.tankers.unshift(now()+' Tanker arrived (+4,000 L)');alertMsg('ok','Tanker arrived: +4,000 litres.');render()},8000);
-};
-$('nf').onsubmit=e=>{e.preventDefault();S.notices.unshift($('nt').value);$('nt').value='';toast('Notice sent to residents.');render()};
-$('rf').onsubmit=e=>{e.preventDefault();S.issues.unshift(now()+' '+$('ri').value);$('ri').value='';toast('Issue sent to the owner.');render()};
-document.querySelectorAll('.sim button').forEach(b=>b.onclick=()=>{
- const s=b.dataset.s;
- if(s==='power'){S.power=!S.power;b.textContent=S.power?'Power cut':'Restore power'}
- if(s==='leak'){S.leak=!S.leak;b.textContent=S.leak?'Fix leak':'Leak'}
- if(s==='use'){S.oh=clamp(S.oh-25,0,100)}
- render();
-});
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
- document.querySelectorAll('.tab,.view').forEach(x=>x.classList.remove('on'));
- t.classList.add('on');$(t.dataset.v).classList.add('on');
-});
-render();setInterval(step,2000);
+:root{--ink:#0A2540;--aqua:#14AFC4;--deep:#0B7C8F;--foam:#EEF6F8;--amber:#F5A524;--coral:#E5534B;--ok:#1E9E6A;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--foam);color:var(--ink);font:400 16px/1.5 Manrope,system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 24px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+h1,h2,.big,.huge,b{font-family:Sora,system-ui,sans-serif}
+h1{margin:0;font-size:22px;letter-spacing:1px}
+nav{display:flex;background:#12365c;border-radius:999px;padding:4px}
+.tab{background:none;border:0;color:#bcd;padding:8px 20px;border-radius:999px;font:600 15px Manrope,sans-serif;cursor:pointer}
+.tab.on{background:var(--aqua);color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
+.card{background:var(--card);border-radius:20px;padding:22px;box-shadow:0 1px 3px #0a254014;display:flex;flex-direction:column;gap:12px}
+.wide{grid-column:1/-1}
+h2{margin:0;font-size:17px}.sub{margin-top:8px;font-size:15px;color:var(--deep)}
+.big{font-size:24px;margin:0}.huge{font-size:48px;margin:0;line-height:1.1}
+.note,.lab{margin:0;font-size:14px;color:#52708a}
+.tank{position:relative;height:190px;width:130px;margin:4px auto;border:4px solid var(--ink);border-radius:14px 14px 22px 22px;overflow:hidden;background:#f6fbfc}
+.tank i{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(#35c6d8,var(--deep));transition:height 1.2s,background .6s}
+.tank b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;color:var(--ink);text-shadow:0 0 6px #fff}
+.tank.low i{background:linear-gradient(#f8c15c,var(--amber))}
+.tank.full i{background:linear-gradient(#f08a84,var(--coral))}
+#ohL,#ugL{text-align:center;margin:0}
+button{font:600 15px Manrope,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:12px;padding:11px 16px;cursor:pointer}
+button:hover{background:var(--deep)}button:focus-visible,input:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+input[type=text],form input{width:100%;padding:11px 12px;border:2px solid #cfe0e6;border-radius:10px;font:inherit}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row label{font-size:14px}
+.row input{width:64px;padding:6px;border:2px solid #cfe0e6;border-radius:8px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600}
+form{display:flex;flex-direction:column;gap:10px}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+#alerts,#tkL,#rN,#iss{list-style:none;padding:0;max-height:220px;overflow:auto}
+#alerts li,#rN li,#iss li{padding:9px 12px;border-radius:10px;background:var(--foam);font-size:14px}
+#alerts li.warn{border-left:5px solid var(--amber)}#alerts li.bad{border-left:5px solid var(--coral)}#alerts li.ok{border-left:5px solid var(--ok)}
+#chart{display:flex;align-items:flex-end;gap:12px;height:150px}
+#chart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:12px}
+#chart i{width:100%;max-width:56px;background:var(--aqua);border-radius:8px 8px 0 0;transition:height .6s}
+#chart div:last-child i{background:var(--ink)}
+.stats{display:flex;gap:24px;flex-wrap:wrap;font-size:14px}.stats b{font-size:22px;margin-right:4px}
+.sim{display:flex;gap:8px;flex-wrap:wrap}
+.hero{background:var(--ink);color:#fff}.hero .note{color:#bcd}
+.bar{height:14px;background:#dcebf0;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--aqua);transition:width 1.2s}
+.ok{color:var(--ok)}.warn{color:var(--amber)}.bad{color:var(--coral)}
+.hero .ok{color:#6ee7b7}.hero .warn{color:#fcd34d}.hero .bad{color:#fca5a5}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;transition:transform .3s;z-index:9;max-width:90vw}
+#toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

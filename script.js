@@ -1,4 +1,4 @@
-:root{--ink:#0A2540;--aqua:#14AFC4;--deep:#0B7C8F;--foam:#EEF6F8;--amber:#F5A524;--coral:#E5534B;--ok:#1E9E6A;--card:#fff}
+root{--ink:#0A2540;--aqua:#14AFC4;--deep:#0B7C8F;--foam:#EEF6F8;--amber:#F5A524;--coral:#E5534B;--ok:#1E9E6A;--card:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--foam);color:var(--ink);font:400 16px/1.5 Manrope,system-ui,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 24px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}

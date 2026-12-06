@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYDROVA – Smart Water Management</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+</head><body>
+<header><h1>HYDROVA</h1>
+<nav><button class="tab on" data-v="owner">Owner</button><button class="tab" data-v="resident">Resident</button></nav></header>
+<div id="toast" role="status"></div>
+<main>
+<section id="owner" class="view on"><div class="grid">
+<article class="card"><h2>Overhead tank</h2><div class="tank"><i id="ohW"></i><b id="ohP"></b></div><p id="ohL"></p></article>
+<article class="card"><h2>Underground tank</h2><div class="tank"><i id="ugW"></i><b id="ugP"></b></div><p id="ugL"></p></article>
+<article class="card"><h2>Motor</h2><p id="mState" class="big"></p>
+<label class="chk"><input type="checkbox" id="auto" checked> Auto mode</label>
+<button id="mBtn">Start motor</button>
+<div class="row"><label>Start below <input type="number" id="low" value="30" min="5" max="80">%</label><label>Stop at <input type="number" id="stop" value="95" min="60" max="100">%</label></div>
+<p class="note" id="mNote"></p></article>
+<article class="card"><h2>Alerts</h2><ul id="alerts"></ul></article>
+<article class="card wide"><h2>Water use this week</h2><div id="chart"></div>
+<div class="stats"><span><b id="sv">0</b> overflows prevented</span><span><b id="lt">0</b> litres used today</span></div></article>
+<article class="card"><h2>Tanker planner</h2><p id="tk" class="big"></p><p class="note" id="tkN"></p>
+<button id="tkBtn">Book tanker (4,000 L)</button><ul id="tkL"></ul></article>
+<article class="card"><h2>Notice for residents</h2>
+<form id="nf"><input id="nt" placeholder="Water cut tomorrow, 10 AM to 1 PM" required><button>Send notice</button></form>
+<h2 class="sub">Issues reported</h2><ul id="iss"></ul></article>
+<article class="card"><h2>Test the system</h2><div class="sim"><button data-s="power">Power cut</button><button data-s="leak">Leak</button><button data-s="use">Heavy usage</button></div>
+<p class="note">Sensor data is simulated. Real sensors will replace it.</p></article>
+</div></section>
+<section id="resident" class="view"><div class="grid">
+<article class="card wide hero"><h2>Water right now</h2><p id="rS" class="huge"></p><p id="rH" class="note"></p></article>
+<article class="card"><h2>Tank levels</h2><p class="lab">Overhead</p><div class="bar"><i id="rOh"></i></div><p class="lab">Underground</p><div class="bar"><i id="rUg"></i></div></article>
+<article class="card"><h2>Supply schedule</h2><ul><li>Morning pump: 5 AM to 7 AM</li><li>Evening pump: 6 PM to 8 PM</li><li>Tanker days: as announced</li></ul></article>
+<article class="card"><h2>Notices</h2><ul id="rN"></ul></article>
+<article class="card"><h2>Report an issue</h2><form id="rf"><input id="ri" placeholder="No water on 2nd floor" required><button>Send to owner</button></form></article>
+</div></section>
+</main>
+<script src="script.js"></script>
+</body></html>
